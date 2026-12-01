@@ -1,6 +1,22 @@
 // Live, payment-free marketplace behavior.
 var liveUser = null, liveConversation = null, liveChannel = null, liveProfiles = {};
-gigs = []; requests = []; orders = []; activeGig = null; chatPerson = '';
+var DEMO_GIGS = [
+  { id:'demo-gig-1', title:'Markanız için modern logo ve görsel kimlik tasarımı', cat:'Grafik & Tasarım', name:'Deniz A. · Demo', cover:'photo-1558655146-9f40138edfeb', avatar:47, description:'Markanızın karakterini yansıtan logo, renk paleti ve temel görsel kullanım önerileri. Bu, platformu tanıtmak için hazırlanmış örnek hizmet ilanıdır.', demo:true },
+  { id:'demo-gig-2', title:'İşletmeniz için mobil uyumlu web sitesi hazırlıyorum', cat:'Yazılım & Teknoloji', name:'Mert K. · Demo', cover:'photo-1498050108023-c5249f4df085', avatar:12, description:'Küçük işletmeler için mobil uyumlu, hızlı ve kolay yönetilebilir web sitesi tasarımı. Kapsam ve teslim planı görüşülerek belirlenir. Demo örneğidir.', demo:true },
+  { id:'demo-gig-3', title:'Sosyal medya hesabınız için içerik ve paylaşım planı', cat:'Dijital Pazarlama', name:'Ece Y. · Demo', cover:'photo-1460925895917-afdab827c52f', avatar:32, description:'Marka hedeflerinize uygun aylık içerik fikirleri, paylaşım takvimi ve iletişim dili önerileri. Bu demo örnek hizmettir.', demo:true },
+  { id:'demo-gig-4', title:'Tanıtım videonuz için kurgu, altyazı ve renk düzenleme', cat:'Video & Animasyon', name:'Arda T. · Demo', cover:'photo-1574717024653-61fd2cf4d44d', avatar:11, description:'Kısa tanıtım videolarında kurgu, altyazı ve temel renk düzenleme desteği. Örnek hizmet ilanı; gerçek kullanıcı teklifi değildir.', demo:true },
+  { id:'demo-gig-5', title:'İngilizce ürün ve web sitesi metinlerinizi Türkçeye uyarlıyorum', cat:'Yazı & Çeviri', name:'Selin D. · Demo', cover:'photo-1455390582262-044cdead277a', avatar:5, description:'Ürün sayfası ve web metinleri için akıcı Türkçe çeviri ve yerelleştirme. Demo amaçlı oluşturulmuştur.', demo:true },
+  { id:'demo-gig-6', title:'İç mekânınız için konsept ve 3B görselleştirme', cat:'Mimarlık & Tasarım', name:'Can E. · Demo', cover:'photo-1487958449943-2429e8be8625', avatar:22, description:'Yaşam veya çalışma alanları için ilk konsept önerileri ve 3B görselleştirme. Bu, örnek hizmet ilanıdır.', demo:true }
+];
+var DEMO_REQUESTS = [
+  { id:'demo-request-1', title:'Butik kahve markamız için logo ve görsel kimlik arıyoruz', desc:'Yeni açacağımız kahve dükkânı için özgün logo, renk paleti ve paket üzerinde kullanılabilecek temel görseller konusunda destek arıyoruz. Önce örnek çalışmalarınızı ve yaklaşımınızı paylaşmanızı rica ederiz.', cat:'Grafik & Tasarım', owner_name:'Demo alıcı 01', time:'Örnek ilan', demo:true },
+  { id:'demo-request-2', title:'Randevu alabilen bir kuaför salonu web sitesi', desc:'Hizmetlerimizi ve ekibimizi tanıtan, mobilde iyi çalışan ve müşterilerin randevu talebi bırakabileceği sade bir web sitesi istiyoruz. Kapsamı birlikte netleştirebiliriz.', cat:'Yazılım & Teknoloji', owner_name:'Demo alıcı 02', time:'Örnek ilan', demo:true },
+  { id:'demo-request-3', title:'Instagram hesabımız için aylık içerik planı', desc:'Küçük bir yerel markayız. Haftalık paylaşım fikirleri, kısa metinler ve tutarlı bir görsel dil oluşturmak için uzman arıyoruz.', cat:'Dijital Pazarlama', owner_name:'Demo alıcı 03', time:'Örnek ilan', demo:true },
+  { id:'demo-request-4', title:'Ürün tanıtım videomuzun kurgulanması ve altyazı eklenmesi', desc:'Yaklaşık bir dakikalık ürün tanıtım videosu için kurgu, altyazı ve temel renk düzenlemesi konusunda destek arıyoruz.', cat:'Video & Animasyon', owner_name:'Demo alıcı 04', time:'Örnek ilan', demo:true },
+  { id:'demo-request-5', title:'Ürün kataloğumuz için fotoğraf düzenleme desteği', desc:'Küçük e-ticaret kataloğumuzdaki ürün fotoğraflarının ışık ve arka plan düzenlemelerini yaptırmak istiyoruz. Örnek düzenlemeleri paylaşabilirsiniz.', cat:'Fotoğraf', owner_name:'Demo alıcı 05', time:'Örnek ilan', demo:true },
+  { id:'demo-request-6', title:'İngilizce ürün açıklamalarını Türkçeye uyarlama', desc:'Yeni açılacak mağazamızda kullanacağımız ürün açıklamalarını doğal, anlaşılır Türkçeyle yeniden yazacak bir çevirmen arıyoruz.', cat:'Yazı & Çeviri', owner_name:'Demo alıcı 06', time:'Örnek ilan', demo:true }
+];
+gigs = DEMO_GIGS.slice(); requests = DEMO_REQUESTS.slice(); orders = []; activeGig = null; chatPerson = '';
 
 function appSafe(value) { return escapeHtml(String(value == null ? '' : value)); }
 function needUser() {
@@ -79,7 +95,7 @@ function card(g) {
   return '<article class="card" onclick="openGig(' + JSON.stringify(g.id) + ')"><div class="thumb" style="background-image:url(\'' +
     img(g.cover || 'photo-1521737711867-e3b97375f902', 600) + '\')"><button class="heart" onclick="event.stopPropagation();toggleSave(' +
     JSON.stringify(g.id) + ',this)">' + (saved.includes(g.id) ? '♥' : '♡') +
-    '</button></div><div class="cardbody"><div class="seller"><img src="https://i.pravatar.cc/80?img=' + (g.avatar || 12) +
+    '</button>' + (g.demo ? '<span class="demoimagebadge">DEMO · ÖRNEK HİZMET</span>' : '') + '</div><div class="cardbody"><div class="seller"><img src="https://i.pravatar.cc/80?img=' + (g.avatar || 12) +
     '"><small>' + appSafe(g.name || 'Freelancer') + '</small></div><h3>' + appSafe(g.title) +
     '</h3><div class="rating">' + appSafe(g.cat || 'Hizmet') +
     '</div><div class="price"><span>İş kapsamını konuş</span><b>Ödeme yok</b></div></div></article>';
@@ -97,12 +113,13 @@ function renderCards() {
 }
 
 async function loadMarketplaceData() {
-  if (!supabaseClient) return;
+  if (!supabaseClient) { gigs = DEMO_GIGS.slice(); requests = DEMO_REQUESTS.slice(); renderFeatured(); renderCards(); renderRequests(); return; }
   var serviceResult = await supabaseClient.from('services').select('*').eq('status', 'active').order('created_at', { ascending: false });
   var requestResult = await supabaseClient.from('work_requests').select('*').eq('status', 'open').order('created_at', { ascending: false });
   if (serviceResult.error || requestResult.error) {
     var error = serviceResult.error || requestResult.error;
-    console.error(error); toast('İlanlar yüklenemedi: ' + error.message); return;
+    console.error(error); gigs = DEMO_GIGS.slice(); requests = DEMO_REQUESTS.slice();
+    renderFeatured(); renderCards(); renderRequests(); toast('Şimdilik örnek ilanları gösteriyoruz.'); return;
   }
   var ids = Array.from(new Set(serviceResult.data.map(function (x) { return x.seller_id; }).concat(requestResult.data.map(function (x) { return x.buyer_id; }))));
   liveProfiles = {};
@@ -118,12 +135,12 @@ async function loadMarketplaceData() {
     var p = liveProfiles[x.seller_id] || {};
     return { id: x.id, title: x.title, description: x.description, cat: x.category, seller_id: x.seller_id,
       name: p.display_name || 'Freelancer', cover: 'photo-1521737711867-e3b97375f902', avatar: avatarNumber(x.seller_id), tag: p.headline || x.category };
-  });
+  }).concat(DEMO_GIGS);
   requests = requestResult.data.map(function (x) {
     return { id: x.id, title: x.title, desc: x.description, cat: x.category, buyer_id: x.buyer_id,
       owner_name: liveProfiles[x.buyer_id] ? liveProfiles[x.buyer_id].display_name : 'İş sahibi',
       time: new Date(x.created_at).toLocaleDateString('tr-TR') };
-  });
+  }).concat(DEMO_REQUESTS);
   renderFeatured(); renderCards(); renderRequests();
 }
 
@@ -133,11 +150,11 @@ function renderRequests() {
   if (!requests.length) { host.innerHTML = '<div class="empty">Henüz açık iş ilanı yok. İlk ilanı sen yayınla.</div>'; return; }
   host.innerHTML = requests.map(function (r) {
     var own = liveUser && r.buyer_id === liveUser.id;
-    var action = own ? 'viewOffers(' + JSON.stringify(r.id) + ')' : 'showModal(\'proposal\',' + JSON.stringify(r.id) + ')';
+    var action = r.demo ? "toast('Bu bir örnek ilandır. Kendi teklifini göndermek için ücretsiz hesap oluşturabilirsin.')" : own ? 'viewOffers(' + JSON.stringify(r.id) + ')' : 'showModal(\'proposal\',' + JSON.stringify(r.id) + ')';
     return '<div style="padding:19px 5px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:230px"><span class="pill">' +
-      appSafe(r.cat) + '</span><h3 style="margin:10px 0 6px">' + appSafe(r.title) +
+      appSafe(r.cat) + '</span>' + (r.demo ? '<span class="demotext" style="margin-left:8px">DEMO İLAN</span>' : '') + '<h3 style="margin:10px 0 6px">' + appSafe(r.title) +
       '</h3><p style="color:#747b71;font-size:13px;margin:0;line-height:1.5">' + appSafe(r.desc) +
-      '</p><small style="display:block;color:#898f87;margin-top:10px">' + appSafe(r.time) + ' · ' +
+      '</p><small style="display:block;color:#898f87;margin-top:10px">' + (r.demo ? '<span class="demotext">DEMO ÖRNEĞİ</span> · ' : '') + appSafe(r.time) + ' · ' +
       appSafe(own ? 'Senin ilanının' : r.owner_name) + '</small></div><button class="btn ' + (own ? 'outline' : 'pale') +
       '" onclick="' + action + '">' + (own ? 'Teklifleri gör' : 'Teklif ver') + '</button></div></div>';
   }).join('');
@@ -386,6 +403,7 @@ function showModal(type, arg) {
   else if (type === 'gig') content = '<p>Uzmanlığını ücretsiz hizmet ilanı olarak paylaş.</p><div class="formrow"><label>Hizmet başlığı</label><input id="gigTitle" maxlength="140"></div><div class="formrow"><label>Açıklama</label><textarea id="gigDesc" maxlength="5000"></textarea></div><div class="formrow"><label>Kategori</label><select id="gigCat">' + categories.map(function (x) { return '<option>' + appSafe(x[1]) + '</option>'; }).join('') + '</select></div><button class="btn primary" style="width:100%;margin-top:18px" onclick="publishGig()">Hizmeti yayınla</button>';
   else if (type === 'proposal') content = '<p>Çözümünü ve çalışma şeklini anlat. Ödeme teklifi alınmaz.</p><div class="formrow"><label>Teklif mesajın</label><textarea id="proposalText" maxlength="5000"></textarea></div><div class="formrow"><label>Tahmini teslim süresi (gün)</label><input id="proposalDays" type="number" min="1" max="365"></div><button class="btn primary" style="width:100%;margin-top:18px" onclick="submitProposal(' + JSON.stringify(arg) + ')">Teklif gönder</button>';
   else if (type === 'profileEdit') content = '<div class="formrow"><label>Ad soyad</label><input id="editName" value="' + appSafe(document.getElementById('profileName').textContent) + '"></div><div class="formrow"><label>Uzmanlık başlığı</label><input id="editTitle" value="' + appSafe(document.getElementById('profileTitle').textContent) + '"></div><div class="formrow"><label>Kendinden bahset</label><textarea id="editBio">' + appSafe(document.getElementById('profileBio').textContent) + '</textarea></div><button class="btn primary" style="width:100%;margin-top:18px" onclick="saveProfile()">Kaydet</button>';
+  else if (type === 'gigDetail' && activeGig && activeGig.demo) content = '<span class="pill">DEMO · ÖRNEK HİZMET</span><p style="margin-top:14px">' + appSafe(activeGig.description || activeGig.title) + '</p><p style="font-size:12px;color:#657283">Bu profil ve hizmet, platformun nasıl görüneceğini göstermek için hazırlanmış örnektir.</p><button class="btn primary" style="width:100%;margin-top:8px" onclick="showModal(\'signup\')">Ücretsiz hesap oluştur</button>';
   else if (type === 'gigDetail' && activeGig) content = '<p>' + appSafe(activeGig.description || activeGig.title) + '</p><span class="pill">' + appSafe(activeGig.cat) + '</span><div style="display:flex;gap:10px;margin-top:18px"><button class="btn primary" style="flex:1" onclick="startCollaboration()">İş birliğini başlat</button><button class="btn pale" onclick="openChatWith(' + JSON.stringify(activeGig.seller_id) + ',' + JSON.stringify(activeGig.name) + ')">Mesaj gönder</button></div><p style="font-size:12px;color:#777;margin-top:13px">Para platformdan geçmez. İş kapsamını ve teslimi sohbetten kararlaştırın.</p>';
   document.getElementById('modalContent').innerHTML = content;
   document.getElementById('modalback').classList.add('open');
@@ -432,7 +450,7 @@ async function renderProfile() {
   }).join('');
 }
 async function initializeLiveApp() {
-  if (!supabaseClient) { renderFeatured(); renderRequests(); renderOrders(); return; }
+  if (!supabaseClient) { renderFeatured(); renderCards(); renderRequests(); renderOrders(); return; }
   await loadAccount(); await loadMarketplaceData(); await loadOrders();
   supabaseClient.auth.onAuthStateChange(function () {
     setTimeout(async function () { await loadAccount(); await loadMarketplaceData(); await loadOrders(); }, 0);
